@@ -1,0 +1,329 @@
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage[utf8]{inputenc}
+\usepackage{amsmath,booktabs,graphicx,array,tabularx,microtype,url}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\biboptions{sort&compress}
+\journal{Computers and Education: Artificial Intelligence}
+\setlength{\belowcaptionskip}{5pt}
+\begin{document}
+\begin{frontmatter}
+\title{Early warning of failure in secondary-school mathematics: do prediction models beat a one-line rule?\tnoteref{t1}}
+\tnotetext[t1]{Prepared for submission to: \textit{Computers and Education: Artificial Intelligence}. COMP6601 final project report, Fall 2026. Course supervisor: Dr. Hamza Zidoum.}
+\author{Mallak Almamari\corref{cor1}}
+\ead{s160112@student.squ.edu.om}
+\cortext[cor1]{Corresponding author (student ID 160112).}
+\affiliation{organization={Department of Computer Science, College of Science, Sultan Qaboos University},city={Muscat},country={Oman}}
+
+\begin{abstract}
+Schools want to know early which students will fail, and many studies train models on the public Student Performance data to find out. Few of them compare the model with what a teacher could do using a single column of the school register. This study asks how many failing mathematics students a model can catch, at what cost in false alarms, and whether it does better than such a rule. The data cover 395 students in two Portuguese schools. Least squares, ridge regression, a random forest and logistic regression were compared at three points of the year: before any grade, after the first term grade, and after the second. Every tuning choice and every warning cut-off was made inside the learning part of 20 random splits. Before any grade, the random forest caught 87\% of failing students, but it flagged 72\% of the class and 59\% of its warnings were wrong. When model and rule flagged the same number of students, no model caught significantly more failing students at any of the three points. The absences column also proved unsafe: all 38 students with a final grade of zero have zero recorded absences, and removing the column cost the random forest 43\% of its advantage over the class average. Choosing the cut-off on the test students raised the F1 score by up to 0.06. A simple rule should therefore be the baseline for early warning on this dataset.
+\end{abstract}
+
+\begin{keyword}
+at-risk students \sep decision threshold \sep data leakage \sep false alarms \sep educational data mining \sep random forest
+\end{keyword}
+\end{frontmatter}
+
+\section*{Highlights}
+\begin{itemize}\setlength\itemsep{0pt}
+\item Four models were compared with one-line rules at three points of the school year
+\item With equal numbers of flags, no model caught significantly more failing students
+\item All 38 students with a final grade of zero also have zero recorded absences
+\item Dropping absences cost the random forest 43\% of its gain over the class average
+\item Picking the cut-off on test students inflated F1 by up to 0.06
+\end{itemize}
+
+\section{Introduction}\label{sec:intro}
+A mathematics teacher usually finds out who is struggling when the first term grades arrive. By then a good part of the year is over. I taught mathematics before starting this degree, and the pattern is familiar: the students who most need help are often identified when there is little time left to give it. The cost of being late is not small. In the data used here, 130 of 395 students (33\%) failed the year. If a school could name most of them in the first weeks, it could offer tutoring while it still mattered.
+
+This is the promise of an early-warning system. Such systems already run at scale. Wisconsin has scored its students for dropout risk for more than a decade \cite{knowles2015,perdomo2025}, and recent work in Morocco trained a failure model on more than 450,000 student records \cite{jihaoui2026}. Most schools have nothing like that. They have a register, a short enrolment form and a few hundred students. The question for them is whether a model built on so little is worth having.
+
+The Student Performance dataset \cite{uci} is a good place to ask. It is public, it is the size of one school, and it records family background, habits, past failures, absences and three grades per year. Cortez and Silva \cite{cortez2008}, who collected it, compared four data-mining methods with both term grades available, with only the first, and with none. They showed that prediction is accurate once term grades are known and weak before that. My first plan for this project was to repeat that three-step comparison with linear models. That would have added little. What their study and the later ones leave open is how the predictions behave as warnings.
+
+Three things are missing. First, a warning needs a cut-off, and the cut-off decides how many failing students are caught and how many passing students are flagged by mistake. The studies on this dataset that I reviewed in Section~\ref{sec:related} report accuracy, error or an area under a curve, and do not say how a cut-off would be set without looking at the test students. Second, the models are compared with each other or with the class average, and hardly ever with a rule that a teacher could apply by hand, such as ``flag anyone who has failed a class before''. Third, the columns are taken at face value. One of them, absences, turns out to carry information about the end of the year.
+
+The research question is: \textit{at each point of the school year, how many failing mathematics students can a model trained on one school-sized dataset catch, at what cost in false alarms, and does it do better than a one-line rule?}
+
+The paper makes four contributions, each of which can be checked against a table or figure:
+\begin{itemize}\setlength\itemsep{1pt}
+\item It treats failure (final grade below 10) as the main task and reports catch rate against false alarms over a full range of cut-offs, at three points of the year (Table~\ref{tab:warn}, Fig.~\ref{fig:trade}).
+\item It compares four models with one-line rules when both flag the same number of students (Table~\ref{tab:match}).
+\item It measures how much the absences column contributes, and shows that its contribution to the random forest depends entirely on 38 students whose final grade is zero (Fig.~\ref{fig:abs}).
+\item It measures how much the results improve, falsely, when the cut-off is chosen on the test students (Section~\ref{sec:peek}).
+\end{itemize}
+
+Section~\ref{sec:related} reviews related work, Sections~\ref{sec:data} to \ref{sec:setup} describe the data, the method and the setup, Section~\ref{sec:results} gives the results, and Sections~\ref{sec:disc} and \ref{sec:conc} discuss them and conclude.
+
+\section{Related work}\label{sec:related}
+\subsection{Studies on the Student Performance data}
+Cortez and Silva \cite{cortez2008} compared neural networks, support vector machines, decision trees and random forests with a naive predictor, using 20 runs of 10-fold cross-validation. Two of their findings matter here. In regression on the mathematics file, the random forest had the lowest error in all three settings: 1.75 grade points with both term grades, 2.46 with the first only and 3.90 with none, against 2.01, 2.80 and 4.59 for the naive predictor. In pass/fail classification the picture was different. Where a term grade was available, their naive predictor simply used that grade, and it was the most accurate method of all (91.9\% with the second grade, 83.8\% with the first). Without grades, their naive predictor was the majority class, and the best model beat it by 3.5 percentage points. They report accuracy only, so the number of failing students caught cannot be read from their tables.
+
+More recent papers fall into two groups. The first keeps the term grades. Guo et al.\ \cite{guo2026} used five predictors including both grades and found that linear regression did as well as a random forest on mathematics (RMSE 2.13 against 2.19 on the test set). Shrestha and Aryal \cite{shrestha2025} stacked several regressors on the Portuguese-language file and reached an RMSE of 1.21. Qiang et al.\ \cite{qiang2026} adjusted a neural network on the mathematics file so that its explanations agreed with educational knowledge, and raised its three-class accuracy from 37.8\% to 64.7\%. These papers show what can be done late in the year, when the teacher already has most of the same information.
+
+The second group removes some or all of the grades. Zatserkovnyi and Zatserkovna \cite{zats2025} pooled both subjects, dropped both term grades and compared four boosted models; the areas under the ROC curve were between 0.66 and 0.69. V\'asquez-Mart\'inez et al.\ \cite{vasquez2026} worked on the Portuguese-language file and found that without grades ridge regression was the best of four methods (validation RMSE 2.91), ahead of three tree ensembles. Shishakly et al.\ \cite{shishakly2027} predicted three grade bands on the same file, with tuning and scaling inside the training folds, but their early setting still included the first term grade.
+
+The limitation shared by this line of work is the evaluation. The four studies that drop at least one grade do not test a teacher's rule at the start of the year, and I found no statement in them of how a warning cut-off was chosen. The absences column is used as an ordinary predictor throughout. Shishakly et al.\ \cite{shishakly2027}, for example, list it among the strongest predictors and read it as limited classroom exposure. None of these papers discusses the zero-absence records of students with a final grade of zero. The pattern itself is not a discovery of mine: people who have worked with the file have mentioned it in public code repositories. What I have not found is a measurement of its effect on model comparisons.
+
+\subsection{Early-warning systems in schools}
+A second line of work builds warning systems on administrative records. Knowles \cite{knowles2015} described the Wisconsin system, which searches over many models to predict which students will not graduate on time. Chung and Lee \cite{chung2019} trained a random forest on 165,715 Korean high-school students to predict dropout. Psyridou et al.\ \cite{psyridou2024} followed Finnish children for 13 years and predicted upper secondary dropout from data available at the end of primary school. Mohamed El Jihaoui et al.\ \cite{jihaoui2026} are closest to this paper in method. They fixed a minimum recall of 0.85, chose each model's threshold on validation data to maximise precision under that condition, and obtained a recall of 0.87 with a precision of 0.75 from first-semester data.
+
+Two results in this line suggest caution. Shaikhanova et al.\ \cite{shaikhanova2025} compared rules, logistic regression and gradient boosting on 8,527 test students from an online university. Both models clearly beat the rules, but the simple one was almost as good as the complex one (area under the curve 0.783 against 0.789). Perdomo et al.\ \cite{perdomo2025} studied ten years of the Wisconsin system. It ranked students by risk accurately, yet they could not establish with confidence that it had raised graduation rates. Ranking students well and helping them are separate achievements. The limitation of this second line, for my purpose, is scale: these systems learn from thousands of students, and a single school has a few hundred.
+
+\subsection{Reviews and evaluation practice}
+Reviews of student-success prediction \cite{alyahyan2020} list prior achievement among the strongest predictors. Ya\u{g}c{\i} \cite{yagci2022} illustrates the point: midterm grades with only faculty and department data gave 70--75\% accuracy for 1,854 university students. On evaluation, Kapoor and Narayanan \cite{kapoor2023} collected reviews covering 17 fields and found that data leakage had affected at least 294 papers. In their own case study, complex models lost their advantage over logistic regression once the leakage was fixed. Their categories include predictors that would not be available at prediction time, which is the concern I raise about absences. The limitation here is that such warnings are general, and have to be checked dataset by dataset.
+
+\subsection{Position of this study}
+Table~\ref{tab:related} summarises the closest studies. The present work uses the same data as the first six rows and takes the threshold idea of \cite{jihaoui2026} down to the size of one school. It does not claim a new algorithm or a lower error. It adds a stricter comparison: the cut-off is learned without the test students, the opponent is a one-line rule, and a suspicious column is removed to see what changes.
+
+\begin{table}[tbp]\centering\footnotesize
+\caption{Closest related studies. RMSE is in grade points on the 0--20 scale. ``Grades'' says whether the earlier term grades G1 and G2 were used as inputs. AUC is the area under the ROC curve.}\label{tab:related}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{1.9cm}Y>{\raggedright\arraybackslash}p{3.5cm}@{}}\toprule
+Study & Data & Grades & Best or main method & Main result \\\midrule
+Cortez \& Silva \cite{cortez2008} & UCI, mathematics, 395 & both / G1 / none & Random forest & RMSE 1.75 / 2.46 / 3.90 \\
+Guo et al.\ \cite{guo2026} & UCI, mathematics, 395 & both & Linear regression & RMSE 2.13 \\
+Qiang et al.\ \cite{qiang2026} & UCI, mathematics, 395 & both listed & Adjusted neural network & accuracy 64.7\% (3 classes) \\
+Zatserkovnyi \& Zatserkovna \cite{zats2025} & UCI, both files, 1,044 & none & Explainable boosting & AUC 0.69 \\
+V\'asquez-Mart\'inez et al.\ \cite{vasquez2026} & UCI, Portuguese, 649 & none & Ridge regression & RMSE 2.91 \\
+Shishakly et al.\ \cite{shishakly2027} & UCI, Portuguese, 649 & G1 & XGBoost & macro-F1 0.73 \\\midrule
+Mohamed El Jihaoui et al.\ \cite{jihaoui2026} & Morocco, middle school, 451,852 & first semester & Neural network, recall-constrained & recall 0.87, precision 0.75 \\
+Shaikhanova et al.\ \cite{shaikhanova2025} & Online university, 8,527 tested & coursework & Gradient boosting & AUC 0.79 (rules 0.64) \\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Data}\label{sec:data}
+\subsection{Source and licence}
+The data are the mathematics file (\texttt{student-mat.csv}) of the Student Performance dataset in the UCI Machine Learning Repository \cite{uci}, released under the CC BY 4.0 licence, which allows reuse and redistribution with credit. The records come from two public secondary schools in the Alentejo region of Portugal in the 2005--2006 school year. Grades and absences were taken from school reports, and the remaining answers from a questionnaire given to students \cite{cortez2008}. I obtained the file from the repository in 2026, and the exact copy used is stored with the code. Its fields are separated by semicolons, so it must be read with \texttt{sep=";"}. The companion Portuguese-language file (649 students) was not used, because this study addresses one question about one subject.
+
+\subsection{Variables and target}
+The file has 395 rows and 33 columns: 30 describing the student and three grades on a 0--20 scale (G1, G2 and the final grade G3). There are 208 girls and 187 boys aged 15 to 22, and 349 of the 395 attend the same school. The descriptive columns cover the family (parents' education and jobs, family size, support), the school (study time, past failures, extra classes, absences) and habits (free time, going out, alcohol, health).
+
+The target is G3. A student \textit{fails} if G3 is below 10, the pass mark used in the original study. This gives 130 failing students (33\%) and 265 passing students. The mean of G3 is 10.42 and the standard deviation is 4.58.
+
+\subsection{Quality checks and the zero grades}
+There are no missing values and no duplicated rows. There is, however, a gap at the bottom of the grade distribution (Fig.~\ref{fig:data}a). Thirty-eight students have a final grade of exactly 0, nobody has 1, 2 or 3, and the next grade is 4. Seven of the 38 had passed the first term, and 13 have a second-term grade of 0 as well. A likely explanation is that they left the course or did not sit the final assessment, but the file does not say so.
+
+These students also share something else. Every one of them has 0 recorded absences (Fig.~\ref{fig:data}b). In total 115 students have 0 absences, and these 38 are a third of them. It would be strange for the students most likely to have left to be the ones with perfect attendance. More plausibly, absences were not counted, or were reset, for students who were no longer there. If so, a zero in this column means one of two very different things, and one of them is known only at the end of the year. The effect is visible in simple statistics. The correlation between absences and G3 is 0.03 on all students and $-0.21$ once the 38 are removed.
+
+\begin{figure}[t]\centering\includegraphics[width=\textwidth]{fig1_data.pdf}
+\caption{The mathematics file. (a) Distribution of the final grade G3 for 395 students; the dashed line separates failing (below 10) from passing. (b) Final grade against recorded absences. All 38 students with G3 = 0 have zero absences; their points are spread slightly so that they can be seen.}\label{fig:data}\end{figure}
+
+\subsection{Cleaning and transformation}
+The preparation was kept short, and each step has a reason. Yes/no answers became 0 and 1, and answers with several categories became one 0/1 column per category with the first category left out, because linear models need numbers and the full set of columns would be redundant. This gives 39 predictor columns from the 30 answers. Numeric columns were standardised so that the ridge penalty treats them equally; the means and standard deviations came from the learning part only. No outliers were removed. Large absence counts, up to 75, are possible values, and deleting students would make the test easier than real life. The zero grades were kept in the main analysis, since a school wants to be warned about these students too, and the entire analysis was then repeated on the 357 students with G3 above 0.
+
+These checks shaped the design in two ways. The spike at zero means that squared error is dominated by a small group, so error alone is not a good guide to the value of a warning. And the absences column needed to be tested both in and out of the models.
+
+\section{Methodology}\label{sec:method}
+\subsection{Overview}
+Fig.~\ref{fig:pipe} shows the path from the raw file to the results. The students are split at random, 316 for learning and 79 for testing. Everything that involves a choice happens inside the learning part. The test part is used once, to score the finished model and the finished cut-off. This is repeated for 20 random splits. A single split would leave only about 26 failing students in the test part, so one or two students more or less would move the catch rate by several points, and the result would depend heavily on luck. Repeating the split shows how large that luck is.
+
+\begin{figure}[t]\centering\includegraphics[width=\textwidth]{fig2_pipeline.pdf}
+\caption{The analysis pipeline. Scaling, tuning and the choice of the warning cut-off use the learning part only. The path is repeated for 20 random splits, for each stage and each model.}\label{fig:pipe}\end{figure}
+
+\subsection{Three points in the school year}
+The stages follow the original proposal and differ only in what the model may know:
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Stage A}: background, habits, past failures and absences, with no grade.
+\item \textbf{Stage B}: Stage A plus the first-term grade G1.
+\item \textbf{Stage C}: Stage A plus G1 and the second-term grade G2.
+\end{itemize}
+Stage A was meant to represent the start of the year. Since absences accumulate during the year, that label is wrong as long as the column is included. I therefore ran each stage twice, with and without absences, and I treat \textit{Stage A without absences} as the honest start-of-year setting.
+
+\subsection{Baselines}
+There are two kinds of baseline. For the size of the error, the baseline is the average grade of the learning students, given to everybody. At Stages B and C the latest term grade, used directly as the prediction, is a second and harder baseline, as in \cite{cortez2008}.
+
+The class average gives every student the same number, so it can never single anybody out. For warnings I used rules that need one column and no computer:
+\begin{itemize}\setlength\itemsep{1pt}
+\item Stage A: flag the student if there is any past class failure.
+\item Stage B: flag the student if G1 is below 10.
+\item Stage C: flag the student if G2 is below 10.
+\end{itemize}
+The rules have nothing to tune. I chose the Stage A rule because past failure is the single most informative column without grades in the original study \cite{cortez2008} and because any teacher would think of it.
+
+\subsection{Models}
+Four models were used, chosen to run from simple to flexible.
+
+\textbf{Least squares.} The linear model of the proposal, fitted with \texttt{np.linalg.\allowbreak lstsq}. With 39 columns and 316 students there are about eight students per coefficient, so some overfitting is expected.
+
+\textbf{Ridge regression} \cite{hoerl1970}. The same linear model with a penalty on large coefficients, which is the standard answer to that problem. With $Z$ the standardised predictors, $y$ the grades and $\bar y$ their mean, the coefficients have the closed form
+\begin{equation}
+w = (Z^{\top}Z + \alpha I)^{-1} Z^{\top}(y-\bar y),
+\end{equation}
+which I computed directly in NumPy. The intercept is not penalised. A large $\alpha$ pulls every prediction towards the class average.
+
+\textbf{Random forest} \cite{breiman2001}. An average of 300 regression trees, each grown on a resampled set of students and considering a third of the columns at each split. It can find effects that a straight line cannot, for example that zero absences and one absence mean different things.
+
+\textbf{Logistic regression.} The three models above predict a grade, which is then compared with a cut-off. Logistic regression with a ridge penalty predicts the probability of failing directly, and so tests whether treating the task as classification from the start makes a difference.
+
+No column selection or dimensionality reduction was applied. The ridge penalty and the forest already limit the influence of weak columns, and selecting columns would add one more choice to protect from leakage.
+
+\subsection{Tuning}
+Each model with a setting was tuned by 5-fold cross-validation inside the learning part. The grids were $\alpha \in \{10^{-1}, 10^{-0.5}, \dots, 10^{4}\}$ for ridge, a minimum leaf size of 1, 3, 5, 10 or 20 students for the forest, and $C \in \{10^{-4}, 10^{-3.5}, \dots, 10^{1}\}$ for logistic regression. The chosen value had the lowest mean squared error, or the lowest log loss for logistic regression. Scaling was refitted within each fold.
+
+\subsection{From a prediction to a warning}\label{sec:cut}
+A student is flagged when the predicted grade is below a cut-off $c$, or when the predicted probability of failing is at or above a cut-off. The proposal fixed $c=10$, the pass mark. That looks natural but has a weakness: regression predictions shrink towards the mean, so few of them fall below 10 even for students who fail. In my poster I moved the cut-off to 11, after comparing several values on the test students. This was a mistake, because the test students had then helped to choose the cut-off on which they were scored.
+
+The cut-off is now learned. The 5-fold cross-validation gives each learning student a prediction from a model that was not trained on that student. On these predictions I take the strictest cut-off that catches at least 80\% of the failing learning students, and apply it unchanged to the test part. The 80\% target was set before the experiments were run. It is a judgement, and a school could prefer another value: missing one failing student in five seemed the most that a useful warning could allow. To show what other choices would give, I also report the full range of cut-offs.
+
+\subsection{Preventing leakage}
+Leakage means that information which would not be available in real use reaches the model or the choices made around it. Four measures were taken against it. The split comes before scaling, tuning and cut-off selection. All models and rules see the same 20 splits. The later grades never enter an earlier stage. The absences column, which may contain information from the end of the year, is tested by removal.
+
+\section{Experimental setup}\label{sec:setup}
+\subsection{Software and reproducibility}
+The analysis ran in Python 3.13 with NumPy 2.5.3 \cite{harris2020}, pandas 3.0.5, scikit-learn 1.9.1 \cite{pedregosa2011}, SciPy 1.18.1 and Matplotlib 3.11.2, on a Linux machine with two processor cores and no graphics card. The complete run took 11 minutes. The outer splits use seeds 0 to 19, the same splits as the poster, and the inner folds use seeds 1000 to 1019. The forest uses seed 0. Code, data and instructions are at \url{https://github.com/mallakalmamari/early-warning-math-students}. All figures and the numerical results tables are produced by the scripts.
+
+\subsection{Metrics}
+Prediction error is measured by RMSE, in which large misses count more, by the mean absolute error (MAE), and by $R^2$, where 0 means no better than the average of the test students.
+
+For warnings, the \textit{catch rate} (recall) is the share of failing students who are flagged, and the \textit{false-alarm share} is the share of flagged students who go on to pass, which is one minus precision. I also report the share of the class that is flagged, since that is the workload for the teacher, and F1, which combines catch rate and precision. AUC measures how well a model ranks students regardless of the cut-off. Accuracy is left out because a model that flags nobody would already score 67\%.
+
+\subsection{Comparisons}
+Results are given as mean $\pm$ standard deviation over the 20 splits. The test parts of different splits overlap, so an ordinary $t$ interval would be too narrow. Paired differences are therefore given with the corrected variance of Nadeau and Bengio \cite{nadeau2003}, $\left(\tfrac{1}{20}+\tfrac{79}{316}\right)s^2$, and 95\% intervals from the $t$ distribution with 19 degrees of freedom. The intervals are not adjusted for the number of comparisons, so a single one that narrowly excludes zero should be read with care.
+
+A rule and a model usually flag different numbers of students, which makes their catch rates hard to compare. For the main comparison I therefore gave each model the same number of flags as the rule on each test part, spent on the students that the model ranked as most at risk.
+
+\section{Results}\label{sec:results}
+\subsection{Prediction error}
+Table~\ref{tab:error} gives the errors. Without grades, every model had a lower mean error than the class average (4.52). With absences included, the reduction was 5.9\% for least squares, 8.0\% for ridge and 16.7\% for the random forest. The interval for least squares includes zero (difference 0.27, 95\% interval $-0.05$ to 0.58). Those for ridge (0.36, 0.18 to 0.54) and the forest (0.76, 0.48 to 1.03) do not. Ridge had a lower mean error than least squares at each stage, but none of these differences was distinguishable from zero on all students. At Stage A without the zero grades it was (0.10, 0.02 to 0.18).
+
+Term grades reduced the error sharply. For least squares, the Stage C error was 47\% of the Stage A error; for the forest it was 45\%. The term grade used directly as the prediction gave errors of 2.66 at Stage B and 1.90 at Stage C. The linear models were not better than this at either stage. The forest was better at Stage B (0.34, 0.12 to 0.57); at Stage C its advantage (0.21) had an interval that included zero.
+
+\begin{table}[tbp]\centering\footnotesize
+\caption{Prediction error on test students, mean $\pm$ standard deviation over 20 splits. The last column repeats the analysis on the 357 students whose final grade is above 0. RMSE and MAE are in grade points (0--20).}\label{tab:error}
+\begin{tabular}{@{}llcccc@{}}\toprule
+ & & \multicolumn{3}{c}{All 395 students} & Zeros removed \\\cmidrule(lr){3-5}\cmidrule(l){6-6}
+Stage & Model & RMSE & MAE & $R^2$ & RMSE \\\midrule
+\input{tab_error}\end{tabular}\end{table}
+
+\subsection{Removing the absences column}
+Fig.~\ref{fig:abs} compares Stage A with and without absences. For the linear models the column made no visible difference. For the random forest, removing it raised the error from 3.76 to 4.09 (difference 0.33, 0.16 to 0.50; higher in all 20 splits). The forest's gain over the class average fell from 0.76 to 0.43 grade points, a loss of 43\%, and its percentage gain from 16.7\% to 9.5\%.
+
+When the 38 zero grades were left out, the effect disappeared: the forest's error was 2.91 with absences and 2.91 without (difference $-0.004$, $-0.09$ to 0.08). The same happened later in the year. On all students, removing absences raised the forest's error by 0.44 at Stage B and 0.38 at Stage C. Without the zero grades, the changes were below 0.02.
+
+\begin{figure}[t]\centering\includegraphics[width=\textwidth]{fig4_absences.pdf}
+\caption{Error at Stage A (no term grades) with and without the absences column, mean over 20 splits. (a) All students. (b) Students with a final grade above 0. The dashed line is the class-average baseline. Absences help only the random forest, and only when the zero grades are present.}\label{fig:abs}\end{figure}
+
+\subsection{Warnings: catch rate and false alarms}
+Table~\ref{tab:warn} gives the warning results, with absences removed at Stage A. At the fixed cut-off of 10, ridge caught 53\% of failing students and the forest 56\%, with false-alarm shares of 47\% and 42\%. Logistic regression at a probability of 0.5 caught 22\%.
+
+The learned cut-offs met their target. At Stage A they caught 83\% to 87\% of failing students on average. To do so they flagged between 65\% and 72\% of the class, and 57\% to 59\% of the flagged students passed. Flagging everybody would give a false-alarm share of 67\%. At Stage B the learned cut-offs caught 82\% to 84\% with false-alarm shares of 26\% to 32\%, and at Stage C 80\% to 82\% with 11\% to 16\%.
+
+The rules gave the following. Any past failure caught 45\% while flagging 23\% of the class, with 34\% false alarms. G1 below 10 caught 81\% with 26\% false alarms. G2 below 10 caught 93\% with 18\% false alarms, and had the highest F1 in the table (0.87).
+
+\begin{table}[tbp]\centering\footnotesize
+\caption{Warnings on test students, all 395 students, mean $\pm$ standard deviation over 20 splits. ``Learned'' cut-offs were chosen inside the learning part to catch at least 80\% of failing students. Caught: share of failing students flagged. False alarms: share of flagged students who passed. Flagged: share of the class. Stages B and C include absences.}\label{tab:warn}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lllccccc@{}}\toprule
+Stage & Method & Cut-off & AUC & Caught (\%) & False alarms (\%) & Flagged (\%) & F1 \\\midrule
+\input{tab_warn}\end{tabular}\end{table}
+
+Fig.~\ref{fig:trade} shows every cut-off. The three model curves lie close together at each stage, and the point for the rule lies on or slightly above them.
+
+\begin{figure}[t]\centering\includegraphics[width=\textwidth]{fig3_tradeoff.pdf}
+\caption{Share of failing students caught against share of the class flagged, for all cut-offs, mean over 20 splits. Higher and further left is better. The grey diagonal is flagging at random. The orange diamond is the one-line rule: any past failure (Stage A), G1 below 10 (Stage B), G2 below 10 (Stage C).}\label{fig:trade}\end{figure}
+
+\subsection{Models against rules with the same number of flags}
+Table~\ref{tab:match} gives the main comparison. At Stage A, with about 18 flags per test class of 79, the rule caught 44.9\% of failing students and the models between 38.1\% and 43.1\%. For logistic regression, the shortfall of 6.8 points had an interval that excluded zero. Over the three stages, 11 of the 12 model averages were below the rule. The exception was the forest at Stage B, ahead by 1.5 points ($-5.0$ to 8.0). No interval showed a model ahead of the rule.
+
+Giving the Stage A models the absences column did not change this: the differences then ranged from $-6.2$ to $-2.4$ points. Without the 38 zero grades the 12 differences ranged from $-4.5$ to $+0.3$ points, and every interval included zero.
+
+\begin{table}[t]\centering\footnotesize
+\caption{Failing students caught when the model and the rule flag the same number of students, all 395 students. Stage A is without absences. Difference: model minus rule in percentage points, with the corrected 95\% interval. Model ahead: number of splits in which the model caught strictly more.}\label{tab:match}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llccccc@{}}\toprule
+Stage (rule) & Model & Flags & Rule (\%) & Model (\%) & Difference & Model ahead \\\midrule
+\input{tab_match}\end{tabular}\end{table}
+
+\subsection{Choosing the cut-off on the test students}\label{sec:peek}
+To measure the mistake made in the poster, I chose the cut-off with the best F1 twice: once on the cross-validated predictions of the learning part, and once directly on the test students. The second way always looked better on average. For the forest at Stage A without absences, F1 was 0.56 with the honest cut-off and 0.62 with the other. Across the four models and the four sets of predictors (A with and without absences, B and C), the inflation was between 0.03 and 0.06. It was positive in at least 15 of the 20 splits in every case.
+
+\subsection{The zero grades}
+Table~\ref{tab:zero} separates the two kinds of failing student. At Stage A and the fixed cut-off of 10, all models shown caught a larger share of the zero-grade students than of those who failed with a grade from 4 to 9. When the zero grades were left out of both learning and testing, the catch rate at a cut-off of 10 fell. For least squares at Stage A it went from 59\% to 34\%. The learned cut-off adapted and still caught about 80\% or more, but at Stage A the false-alarm share rose to between 62\% and 64\%.
+
+\begin{table}[t]\centering\footnotesize
+\caption{The effect of the 38 zero grades on warnings (\%, mean over 20 splits). Left: share of zero-grade and of other failing students caught at a cut-off of 10. Right: the analysis repeated on the 357 students with a final grade above 0. FA: false-alarm share.}\label{tab:zero}
+\begin{tabular}{@{}llcccccc@{}}\toprule
+ & & \multicolumn{2}{c}{All students, cut-off 10} & \multicolumn{4}{c}{Zeros removed}\\\cmidrule(lr){3-4}\cmidrule(l){5-8}
+ & & G3 = 0 & G3 = 4--9 & \multicolumn{2}{c}{Cut-off 10} & \multicolumn{2}{c}{Learned}\\
+Stage & Model & caught & caught & caught & FA & caught & FA \\\midrule
+\input{tab_zero}\end{tabular}\end{table}
+
+\section{Discussion}\label{sec:disc}
+\subsection{Answer to the research question}
+Before any grade is known, a model can catch more than four failing students in five, but only by flagging about two thirds of the class or more. More than half of those warnings are wrong. A teacher who receives such a list has learned very little.
+
+A class year of 100 students makes this concrete. About 33 will fail. With the learned cut-off, the forest hands the teacher a list of about 72 names. Around 29 of them will fail and 43 will pass, and about 4 failing students are not on the list at all. The past-failure rule hands over about 23 names, of whom 15 will fail and 8 will pass, and it misses 18. Neither list is good. The first asks for help for nearly everyone, and the second leaves out more than half of those who need it. Which is preferable depends on how much support the school can offer, and no statistic in this paper can decide that.
+
+ The AUC of about 0.72 says the same thing in another way: the background columns do rank students better than chance, but weakly.
+
+After the first term grade the position changes. The models catch over 80\% of failing students by flagging about 40\% of the class. This is a list a school could use, but the rule ``G1 below 10'' produces nearly the same one. After the second grade the rule is as good as anything tested.
+
+The answer to the last part of the question is therefore no. I found no point in the year at which a model caught significantly more failing students than a one-line rule with the same number of flags. This is weaker than saying that the two are equal. With 79 test students the intervals are wide, and at Stage B a true advantage of up to 8 points would be compatible with the data.
+
+The rules do have one real disadvantage. A rule gives a single point, while a model gives a ranking. A school that wants to reach more than the 45\% of failing students that the past-failure rule finds has no way to extend the rule. With a model it can lower the bar and accept more false alarms. That flexibility is the practical argument for a model at the start of the year, and it is an honest one as long as its price is stated.
+
+\subsection{Why the models do not win}
+Past failure is close to a summary of what the other columns know. Of the 312 students without a past failure, 25\% failed; of the 83 with at least one, 63\% did. The remaining 37 or so predictor columns are weak, and 316 students are too few to combine many weak signals reliably. The ridge penalties chosen by cross-validation point the same way: at Stage A they averaged above 200, a heavy penalty that pulls predictions strongly towards the mean. Once term grades are known, G1 and G2 dominate in the same manner.
+
+\subsection{What the absences column is doing}
+The random forest looked clearly better than the linear models at Stage A until absences were removed. A tree can isolate the students with exactly zero absences, and a third of these have a final grade of zero. A straight line cannot do this, which explains why least squares and ridge did not react to the column. The gain vanished when the zero grades were removed. So the forest was not learning that missing school harms results. It was detecting, in part, that a student's record had stopped.
+
+I cannot prove how the zeros in the column arose. If the school recorded no absences for students who left, the column carries information from after the moment of prediction, which is one of the kinds of leakage described in \cite{kapoor2023}. If the explanation is something else, the column would still be unavailable at the start of the year, because absences are counted as the year goes on. In both cases it does not belong in a start-of-year model. Studies on this file that report an advantage for tree-based models over linear ones without grades should be checked with the column removed.
+
+\subsection{Comparison with earlier results}
+The errors agree with the original study \cite{cortez2008}. Their random forest without grades had an RMSE of 3.90, and mine had 3.76 with the same information. Their validation scheme was different, so small gaps are expected. Without absences my figure is 4.09, which I consider the fairer estimate for the start of the year.
+
+The success of the term-grade rules also has a precedent there. In their classification results, the previous grade alone was more accurate than all four models. My Stage B and C results confirm this with catch rates and false alarms, on equal numbers of flags. The new part is Stage A, where their comparison was with the majority class, a baseline that never flags anyone.
+
+The result differs from Shaikhanova et al.\ \cite{shaikhanova2025}, whose models clearly beat rules, and from the strong performance in \cite{jihaoui2026}. Both had far more students and richer predictors. I read the contrast as a matter of data size and content, not of method. My results agree with \cite{shaikhanova2025} and \cite{vasquez2026} that simple models are close to complex ones, once absences are set aside.
+
+\subsection{The targets set in the proposal}
+The proposal set three numerical targets, and the results of Cortez and Silva allow a judgement on whether they were reasonable. The first was a Stage A error at least 10\% below the class average. Their random forest achieved 15\%, but their three other methods only 3\% to 5\%, so 10\% was ambitious for a linear model. Least squares missed it (5.9\%), as did ridge (8.0\%). The forest passed with absences (16.7\%) and just missed without them (9.5\%). The second was a Stage C error below half the Stage A error. Their forest gave a ratio of 0.45, and all three of my regression models met the target with absences included (0.45 to 0.47). The third was to flag 40\% of failing students at Stage A. The original paper reports no catch rates, so this target had no published basis. Least squares met it with a cut-off of 10 (59\%). Without the 38 zero grades, however, it caught only 34\% and would have failed.
+
+\subsection{Error analysis}
+I looked at the warnings of the forest at Stage A without absences, using the learned cut-off and pooling the 20 test parts. The forest flagged every student with a past failure, whether the student went on to fail or not. Among students with no past failure it flagged 77\% of those who failed and 59\% of those who passed. The missed students are therefore those with a clean record, and for them the background columns separate the two groups poorly. Their first-term grades averaged about 8, so most of them would be picked up by the G1 rule a few months later.
+
+The false alarms were also uneven. Among students who passed, 77\% of girls were flagged against 52\% of boys. This study was not designed to test fairness, and sex is one of the inputs. Still, a gap of this size would have to be understood before such a model was used, and the dataset is one of those used in fairness research \cite{lequy2022}.
+
+\subsection{Threats to validity and limitations}
+\textbf{The data are small and old.} There are 395 students from two schools in one region, observed in 2005--2006, and most attend one school. Nothing here shows that the numbers would hold in Oman or in a current Portuguese school. The 20 splits reuse the same students, so the standard deviations describe the stability of the procedure on this file and not variation between schools.
+
+\textbf{A failure to find a difference is not proof of equality.} The matched comparison would miss an advantage of a few percentage points.
+
+\textbf{Some answers may also depend on timing.} Alcohol use, going out and extra paid classes come from a questionnaire whose date within the school year I could not establish. If it was given late, Stage A is still somewhat optimistic.
+
+\textbf{The design was not blind.} I had seen poster results on the same 20 splits before writing the final analysis, and the choice to examine absences came from looking at the full file. The 80\% target and the rules were fixed before the final run, but they were not registered anywhere.
+
+\textbf{The set of models is limited.} I did not test boosted trees or neural networks. The similar results of very different methods, here and in the original study, suggest that the limit is in the data, but this is an inference.
+
+\textbf{A warning is not help.} The study says nothing about whether flagged students would benefit. The evidence from Wisconsin \cite{perdomo2025} shows that this cannot be assumed. A flag based on family background can also become a label. It should lead to an offer of support and to nothing else.
+
+\section{Conclusion}\label{sec:conc}
+This paper asked how well one school-sized dataset can warn of failure in mathematics, and whether a model does the job better than a one-line rule. Before any grade is known, a random forest caught 87\% of failing students, but it had to flag 72\% of the class and 59\% of its warnings were false. With equal numbers of flags, none of the four models caught significantly more failing students than the rule, at any of the three points of the year.
+
+Two lessons concern evaluation. In this file the absences column is tied to the zero final grades, and it produced 43\% of the random forest's apparent advantage at the start of the year. And choosing a cut-off on the test students raised F1 by 0.03 to 0.06, enough to change the conclusion in a close comparison.
+
+For a school with a few hundred students, the practical advice is plain. Talk early to every student who has failed a class before. When the first grades arrive, talk to everyone below the pass mark. Consider a model only if there is capacity to follow up a much longer list.
+
+Three steps would take this further. The first is to repeat the matched comparison on the Portuguese-language file, which has 649 students and its own zero grades. The second is to test the rules and models on recent records from Omani schools, with the date of every entry known, so that the timing problem cannot arise. The third is to ask teachers how many students they can realistically support, and to set the cut-off from that number in place of a fixed 80\%.
+
+\section*{Data availability}
+The data are available from the UCI Machine Learning Repository, \url{https://doi.org/10.24432/C5TG7T}, under the CC BY 4.0 licence. A copy of the mathematics file is included in the code repository.
+\section*{Code availability}
+\url{https://github.com/mallakalmamari/early-warning-math-students}, release \texttt{v1.0}.
+\section*{CRediT authorship contribution statement}
+\textbf{Mallak Almamari}: Conceptualization, Methodology, Software, Formal analysis, Visualization, Writing -- original draft, Writing -- review \& editing.
+\section*{Declaration of generative AI and AI-assisted technologies}
+Claude (Anthropic) was used in this work to write and run the extended analysis code, to search for and summarise related literature, and to draft and edit the text of the manuscript. The author takes full responsibility for the content.
+\section*{Ethics statement}
+The study used a public dataset without names or other direct identifiers. No new data were collected from people.
+\section*{Declaration of competing interest}
+The author declares no competing interests.
+\section*{Funding}
+This research received no specific grant from any funding agency.
+\section*{Acknowledgements}
+I thank Dr.\ Hamza Zidoum for his comments on the proposal, and my classmates in COMP6601 for their questions at the poster session, in particular Usama Al Makhzomi, whose question about the zero grades led to Table~\ref{tab:zero}.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+\end{document}

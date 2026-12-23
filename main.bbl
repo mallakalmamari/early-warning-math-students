@@ -1,0 +1,154 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{knowles2015}
+J.~E. Knowles, Of needles and haystacks: Building an accurate statewide dropout
+  early warning system in {Wisconsin}, Journal of Educational Data Mining 7~(3)
+  (2015) 18--67.
+
+\bibitem{perdomo2025}
+J.~C. Perdomo, T.~Britton, M.~Hardt, R.~Abebe, Difficult lessons on social
+  prediction from {Wisconsin} public schools, in: Proceedings of the 2025 ACM
+  Conference on Fairness, Accountability, and Transparency, 2025.
+\newblock \href {https://doi.org/10.1145/3715275.3732175}
+  {\path{doi:10.1145/3715275.3732175}}.
+
+\bibitem{jihaoui2026}
+M.~{Mohamed El Jihaoui}, O.~E.~K. Abra, K.~Mansouri, Towards a fair and
+  transparent early warning system for identifying students at risk of academic
+  failure, Frontiers in Education 11 (2026) 1878686.
+\newblock \href {https://doi.org/10.3389/feduc.2026.1878686}
+  {\path{doi:10.3389/feduc.2026.1878686}}.
+
+\bibitem{uci}
+P.~Cortez, Student performance [dataset], UCI Machine Learning Repository
+  (2014).
+\newblock \href {https://doi.org/10.24432/C5TG7T} {\path{doi:10.24432/C5TG7T}}.
+
+\bibitem{cortez2008}
+P.~Cortez, A.~Silva, Using data mining to predict secondary school student
+  performance, in: Proceedings of 5th Annual Future Business Technology
+  Conference, EUROSIS, Porto, 2008, pp. 5--12.
+
+\bibitem{guo2026}
+J.~Guo, C.~Liu, T.~Ji, Y.~Li, Q.~Zhang, Student performance prediction using
+  the {UCI} dataset: A comparison of interpretable and ensemble models, ASEAN
+  Journal of Engineering Education 10~(1) (2026) 24--30.
+\newblock \href {https://doi.org/10.11113/ajee2026.10n1.211}
+  {\path{doi:10.11113/ajee2026.10n1.211}}.
+
+\bibitem{shrestha2025}
+K.~Shrestha, B.~P. Aryal, Predicting secondary student academic performance
+  using stacked regression ensembles on {UCI} datasets, International Journal
+  on Engineering Technology 3~(1) (2025) 29--35.
+\newblock \href {https://doi.org/10.3126/injet.v3i1.86968}
+  {\path{doi:10.3126/injet.v3i1.86968}}.
+
+\bibitem{qiang2026}
+M.~Qiang, Z.~Liu, R.~Zhang, Explainable {AI} in education: integrating
+  educational domain knowledge into the deep learning model for improved
+  student performance prediction, Scientific ReportsArticle in press (2026).
+\newblock \href {https://doi.org/10.1038/s41598-026-40538-y}
+  {\path{doi:10.1038/s41598-026-40538-y}}.
+
+\bibitem{zats2025}
+R.~Zatserkovnyi, R.~Zatserkovna, Predictive modeling of academic outcomes based
+  on socioeconomic variables, in: Proceedings of the 5th International
+  Conference on Information Technologies: Theoretical and Applied Problems
+  (ITTAP-2025), Vol. 4146 of CEUR Workshop Proceedings, Ternopil, 2025.
+
+\bibitem{vasquez2026}
+C.-R. V{\'a}squez-Mart{\'i}nez, J.~Israilov, A.~M. Al-Khaza'leh, A.~N.
+  {\"O}zker, S.~Xaydarov, Artificial intelligence for academic decision-making:
+  Predicting student performance using ensemble learning, Computer and Decision
+  Making -- An International Journal 3~(4s) (2026) 270--282.
+
+\bibitem{shishakly2027}
+R.~Shishakly, A.~M. Bayoud, R.~AlAli, M.~M. AbdelRahman, Explainable machine
+  learning framework for student academic performance prediction using
+  {SHAP}-based feature interpretation, International Journal of Data and
+  Network Science 11 (2027) 457--468, published online 2026.
+\newblock \href {https://doi.org/10.5267/j.ijdns.2026.7.005}
+  {\path{doi:10.5267/j.ijdns.2026.7.005}}.
+
+\bibitem{chung2019}
+J.~Y. Chung, S.~Lee, Dropout early warning systems for high school students
+  using machine learning, Children and Youth Services Review 96 (2019)
+  346--353.
+\newblock \href {https://doi.org/10.1016/j.childyouth.2018.11.030}
+  {\path{doi:10.1016/j.childyouth.2018.11.030}}.
+
+\bibitem{psyridou2024}
+M.~Psyridou, F.~Prezja, M.~Torppa, M.-K. Lerkkanen, A.-M. Poikkeus,
+  K.~Vasalampi, Machine learning predicts upper secondary education dropout as
+  early as the end of primary school, Scientific Reports 14 (2024) 12956.
+\newblock \href {https://doi.org/10.1038/s41598-024-63629-0}
+  {\path{doi:10.1038/s41598-024-63629-0}}.
+
+\bibitem{shaikhanova2025}
+A.~Shaikhanova, O.~Kuznetsov, K.~Iklassova, A.~Tokkuliyeva, L.~Sugurova,
+  Interpretable predictive modeling for educational equity: A workload-aware
+  decision support system for early identification of at-risk students, Big
+  Data and Cognitive Computing 9~(11) (2025) 297.
+\newblock \href {https://doi.org/10.3390/bdcc9110297}
+  {\path{doi:10.3390/bdcc9110297}}.
+
+\bibitem{alyahyan2020}
+E.~Alyahyan, D.~D{\"u}{\c{s}}teg{\"o}r, Predicting academic success in higher
+  education: literature review and best practices, International Journal of
+  Educational Technology in Higher Education 17 (2020) 3.
+\newblock \href {https://doi.org/10.1186/s41239-020-0177-7}
+  {\path{doi:10.1186/s41239-020-0177-7}}.
+
+\bibitem{yagci2022}
+M.~Ya{\u{g}}c{\i}, Educational data mining: prediction of students' academic
+  performance using machine learning algorithms, Smart Learning Environments 9
+  (2022) 11.
+\newblock \href {https://doi.org/10.1186/s40561-022-00192-z}
+  {\path{doi:10.1186/s40561-022-00192-z}}.
+
+\bibitem{kapoor2023}
+S.~Kapoor, A.~Narayanan, Leakage and the reproducibility crisis in
+  machine-learning-based science, Patterns 4~(9) (2023) 100804.
+\newblock \href {https://doi.org/10.1016/j.patter.2023.100804}
+  {\path{doi:10.1016/j.patter.2023.100804}}.
+
+\bibitem{hoerl1970}
+A.~E. Hoerl, R.~W. Kennard, Ridge regression: Biased estimation for
+  nonorthogonal problems, Technometrics 12~(1) (1970) 55--67.
+\newblock \href {https://doi.org/10.1080/00401706.1970.10488634}
+  {\path{doi:10.1080/00401706.1970.10488634}}.
+
+\bibitem{breiman2001}
+L.~Breiman, Random forests, Machine Learning 45 (2001) 5--32.
+\newblock \href {https://doi.org/10.1023/A:1010933404324}
+  {\path{doi:10.1023/A:1010933404324}}.
+
+\bibitem{harris2020}
+C.~R. Harris, K.~J. Millman, S.~J. {van der Walt}, et~al., Array programming
+  with {NumPy}, Nature 585 (2020) 357--362.
+\newblock \href {https://doi.org/10.1038/s41586-020-2649-2}
+  {\path{doi:10.1038/s41586-020-2649-2}}.
+
+\bibitem{pedregosa2011}
+F.~Pedregosa, G.~Varoquaux, A.~Gramfort, et~al., Scikit-learn: Machine learning
+  in {Python}, Journal of Machine Learning Research 12 (2011) 2825--2830.
+
+\bibitem{nadeau2003}
+C.~Nadeau, Y.~Bengio, Inference for the generalization error, Machine Learning
+  52 (2003) 239--281.
+\newblock \href {https://doi.org/10.1023/A:1024068626366}
+  {\path{doi:10.1023/A:1024068626366}}.
+
+\bibitem{lequy2022}
+T.~Le~Quy, A.~Roy, V.~Iosifidis, W.~Zhang, E.~Ntoutsi, A survey on datasets for
+  fairness-aware machine learning, WIREs Data Mining and Knowledge Discovery
+  12~(3) (2022) e1452.
+\newblock \href {https://doi.org/10.1002/widm.1452}
+  {\path{doi:10.1002/widm.1452}}.
+
+\end{thebibliography}
