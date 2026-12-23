@@ -9,25 +9,27 @@ Python 3.13. Run these in order, from this folder:
 
 ```
 pip install -r requirements.txt
-python analysis.py        # about 11 minutes on two cores; writes results/splits.csv, sweep.csv, predictions.csv
-python compare.py         # seconds; writes results/comparisons.csv, matched.csv
+python analysis.py        # about 11 minutes on two cores; writes splits.csv, sweep.csv, predictions.csv
+python compare.py         # seconds; writes comparisons.csv, matched.csv
 python make_outputs.py    # seconds; writes the figures and the LaTeX tables
 ```
 
 | In the paper | Made by | File |
 |---|---|---|
-| Fig. 1 to 4 | make_outputs.py | figures/fig1_data, fig2_pipeline, fig4_absences (Fig. 3), fig3_tradeoff (Fig. 4) |
-| Table 2 | make_outputs.py | paper/tab_error.tex |
-| Table 3 | make_outputs.py | paper/tab_warn.tex |
-| Table 4 | compare.py, make_outputs.py | paper/tab_match.tex |
-| Table 5 | make_outputs.py | paper/tab_zero.tex |
-| Differences and intervals in the text | compare.py | results/comparisons.csv |
-| Error analysis (Section 7.6) | make_outputs.py | results/error_groups.csv |
+| Fig. 1 to 4 | make_outputs.py | fig1_data, fig2_pipeline, fig4_absences (Fig. 3), fig3_tradeoff (Fig. 4) |
+| Table 2 | make_outputs.py | tab_error.tex |
+| Table 3 | make_outputs.py | tab_warn.tex |
+| Table 4 | compare.py, make_outputs.py | tab_match.tex |
+| Table 5 | make_outputs.py | tab_zero.tex |
+| Differences and intervals in the text | compare.py | comparisons.csv |
+| Error analysis (Section 7.6) | make_outputs.py | error_groups.csv |
 
 Table 1 summarises other studies and is written by hand.
-To rebuild the PDF: `cd paper && latexmk -pdf main.tex` (needs the elsarticle class).
+To rebuild the PDF: `latexmk -pdf main.tex` (needs the elsarticle class).
 
 `early_warning_analysis.py` is the earlier version used for the poster.
+
+`main.pdf` is the report.
 
 ## Data
 

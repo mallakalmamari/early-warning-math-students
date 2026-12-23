@@ -2,7 +2,7 @@
 
 Mallak Almamari, COMP6601, Sultan Qaboos University.
 Run:  python analysis.py            (about 10-20 minutes on two cores)
-Reads student-mat.csv (UCI dataset 320) and writes CSV files to results/.
+Reads student-mat.csv (UCI dataset 320) and writes CSV files to this folder.
 
 Rule followed everywhere: the 20% test part of a split is used once, at the
 end. Scaling, tuning and the choice of the cut-off use the 80% learning part.
@@ -144,6 +144,6 @@ if __name__ == "__main__":
     df = load()
     jobs = [(d, t, s) for t, d in [("all", df), ("nozero", df[df.G3 > 0])] for s in SEEDS]
     R = Parallel(n_jobs=-1, verbose=5)(delayed(one_split)(*j) for j in jobs)
-    pd.DataFrame(sum((r[0] for r in R), [])).to_csv("results/splits.csv", index=False)
-    pd.DataFrame(sum((r[1] for r in R), [])).to_csv("results/sweep.csv", index=False)
-    pd.concat(sum((r[2] for r in R), [])).to_csv("results/predictions.csv", index=False)
+    pd.DataFrame(sum((r[0] for r in R), [])).to_csv("splits.csv", index=False)
+    pd.DataFrame(sum((r[1] for r in R), [])).to_csv("sweep.csv", index=False)
+    pd.concat(sum((r[2] for r in R), [])).to_csv("predictions.csv", index=False)

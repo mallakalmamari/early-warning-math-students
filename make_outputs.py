@@ -7,9 +7,9 @@ plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8.5, "axes.spine
     "axes.edgecolor": "#8a8984", "axes.labelcolor": "#0b0b0b", "text.color": "#0b0b0b", "xtick.color": "#52514e",
     "ytick.color": "#52514e", "axes.linewidth": .7, "savefig.dpi": 300, "pdf.fonttype": 42})
 BLUE, ORANGE, AQUA, GREY = "#257de0", "#f47230", "#00b894", "#8a8984"
-df = pd.read_csv("student-mat.csv", sep=";"); s = pd.read_csv("results/splits.csv")
-sw = pd.read_csv("results/sweep.csv"); p = pd.read_csv("results/predictions.csv")
-def save(n): plt.savefig(f"figures/{n}.pdf", bbox_inches="tight"); plt.savefig(f"paper/figures/{n}.pdf", bbox_inches="tight"); plt.savefig(f"figures/{n}.png", bbox_inches="tight"); plt.close()
+df = pd.read_csv("student-mat.csv", sep=";"); s = pd.read_csv("splits.csv")
+sw = pd.read_csv("sweep.csv"); p = pd.read_csv("predictions.csv")
+def save(n): plt.savefig(f"{n}.pdf", bbox_inches="tight"); plt.savefig(f"{n}.png", bbox_inches="tight"); plt.close()
 
 # Fig 1: data
 f, ax = plt.subplots(1, 2, figsize=(6.6, 2.7), gridspec_kw={"wspace": .28})
@@ -71,7 +71,7 @@ for i, t in [("A0", "A, no absences"), ("A", "A"), ("B", "B"), ("C", "C")]:
     for m in ["OLS", "Ridge", "Forest"]:
         q, w = sel("all", i, m, "fixed"), sel("nozero", i, m, "fixed"); L.append(f"{t} & {NM[m]} & {pm(q.rmse)} & {pm(q.mae)} & {pm(q.r2)} & {pm(w.rmse)} \\\\"); t = ""
     if i != "C": L.append("\\midrule")
-open("paper/tab_error.tex", "w").write("\n".join(L + ["\\bottomrule"]))
+open("tab_error.tex", "w").write("\n".join(L + ["\\bottomrule"]))
 L = []
 for i, t, r in [("A0", "A, no absences", "failures>=1"), ("B", "B", "G1<10"), ("C", "C", "G2<10")]:
     q = s[(s.data == "all") & (s.model == "Rule "+r)]; lab = {"failures>=1": "Rule: any past failure", "G1<10": "Rule: G1 below 10", "G2<10": "Rule: G2 below 10"}[r]
@@ -80,21 +80,21 @@ for i, t, r in [("A0", "A, no absences", "failures>=1"), ("B", "B", "G1<10"), ("
     for m in ["Ridge", "Forest", "Logistic"]:
         for pol, n in [("fixed", "0.5" if m == "Logistic" else "10"), ("target80", "learned")]: L.append(f" & {NM[m]} & {n} & " + f_(sel("all", i, m, pol)))
     if i != "C": L.append("\\midrule")
-open("paper/tab_warn.tex", "w").write("\n".join(L + ["\\bottomrule"]))
-M = pd.read_csv("results/matched.csv"); L = []
+open("tab_warn.tex", "w").write("\n".join(L + ["\\bottomrule"]))
+M = pd.read_csv("matched.csv"); L = []
 for i, t in [("A0", "A (any past failure)"), ("B", "B (G1 below 10)"), ("C", "C (G2 below 10)")]:
     for m in NM:
         g = M[(M.data == "all") & (M["info"] == i) & (M.model == m)].sort_values("seed"); d, lo, hi, pv, w = corrected(100*(g.model_catch-g.rule_catch).values)
         L.append(f"{t} & {NM[m]} & {g.k.mean():.1f} & {100*g.rule_catch.mean():.1f} & {100*g.model_catch.mean():.1f} & ${d:+.1f}$ [${lo:+.1f}$, ${hi:+.1f}$] & {w}/20 \\\\"); t = ""
     if i != "C": L.append("\\midrule")
-open("paper/tab_match.tex", "w").write("\n".join(L + ["\\bottomrule"]))
+open("tab_match.tex", "w").write("\n".join(L + ["\\bottomrule"]))
 L = []
 for i, t in [("A0", "A, no absences"), ("A", "A"), ("B", "B"), ("C", "C")]:
     for m in ["OLS", "Forest"]:
         a, t8, n, n8 = sel("all", i, m, "fixed"), sel("all", i, m, "target80"), sel("nozero", i, m, "fixed"), sel("nozero", i, m, "target80"); P = lambda x: f"{100*x.mean():.0f}"
         L.append(f"{t} & {NM[m]} & {P(a.catch_zero)} & {P(a.catch_low)} & {P(n['catch'])} & {P(n.false_alarm)} & {P(n8['catch'])} & {P(n8.false_alarm)} \\\\"); t = ""
-open("paper/tab_zero.tex", "w").write("\n".join(L + ["\\bottomrule"]))
+open("tab_zero.tex", "w").write("\n".join(L + ["\\bottomrule"]))
 # error analysis: forest, stage A without absences, learned cut-off
 q = p[(p.data == "all") & (p["info"] == "A0") & (p.model == "Forest")].merge(df[["failures", "sex"]], left_on="row", right_index=True)
 q["fail"] = q.y < 10; q["past"] = q.failures > 0
-E = pd.concat([q.groupby(["fail", "past"]).flag.agg(["mean", "size"]), q.groupby(["fail", "sex"]).flag.agg(["mean", "size"])]); E.to_csv("results/error_groups.csv"); print(E)
+E = pd.concat([q.groupby(["fail", "past"]).flag.agg(["mean", "size"]), q.groupby(["fail", "sex"]).flag.agg(["mean", "size"])]); E.to_csv("error_groups.csv"); print(E)

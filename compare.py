@@ -12,7 +12,7 @@ def corrected(d, ratio=0.25):
     h = stats.t.ppf(.975, J - 1) * se
     return m, m - h, m + h, 2 * stats.t.sf(abs(m / se), J - 1), int((d > 0).sum())
 
-s = pd.read_csv("results/splits.csv"); p = pd.read_csv("results/predictions.csv")
+s = pd.read_csv("splits.csv"); p = pd.read_csv("predictions.csv")
 def col(data, info, model, policy, metric):
     q = s[(s.data == data) & (s["info"] == info) & (s.model == model) & (s.policy == policy)]
     return q.sort_values("seed")[metric].values
@@ -45,9 +45,9 @@ for (data, seed, info, m), g in p.groupby(["data", "seed", "info", "model"]):
     top = np.zeros(len(g), bool); top[np.argsort(-risk, kind="stable")[:k]] = True
     match.append(dict(data=data, seed=seed, info=info, model=m, k=k, rule_catch=fl[fail].mean(), model_catch=top[fail].mean(),
                       rule_fa=(~fail)[fl].mean(), model_fa=(~fail)[top].mean()))
-M = pd.DataFrame(match); M.to_csv("results/matched.csv", index=False)
+M = pd.DataFrame(match); M.to_csv("matched.csv", index=False)
 for (data, info, m), g in M.groupby(["data", "info", "model"]):
     g = g.sort_values("seed"); add(f"{data}: matched catch {m} {info} - rule", g.model_catch.values, g.rule_catch.values)
-C = pd.DataFrame(rows); C.to_csv("results/comparisons.csv", index=False)
+C = pd.DataFrame(rows); C.to_csv("comparisons.csv", index=False)
 if __name__ == "__main__":
     print(C.round(3).to_string()); print(M.groupby(["data", "info", "model"])[["k","rule_catch", "model_catch", "rule_fa", "model_fa"]].mean().round(3).to_string())
